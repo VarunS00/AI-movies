@@ -67,13 +67,19 @@ async function fetchRecs(id) {
     }));
 }
 
-// Save favorite
-function saveFavorite(movie) {
-    if (!favorites.find(f => f.id === movie.id)) {
+// ⭐ FAVORITE / UNFAVORITE TOGGLE ⭐
+function toggleFavorite(movie) {
+    const exists = favorites.find(f => f.id === movie.id);
+
+    if (exists) {
+        favorites = favorites.filter(f => f.id !== movie.id);
+    } else {
         favorites.push(movie);
-        localStorage.setItem("favorites", JSON.stringify(favorites));
-        renderFavorites();
     }
+
+    localStorage.setItem("favorites", JSON.stringify(favorites));
+    renderFavorites();
+    updateFavoriteButtons();
 }
 
 // Render favorites
@@ -86,12 +92,25 @@ function renderFavorites() {
             <div class="card">
                 <img src="${m.poster}">
                 <strong>${m.title}</strong>
+                <button class="small-btn" onclick='toggleFavorite(${JSON.stringify(m)})'>💔 Unfavorite</button>
             </div>
         `;
     });
 }
 
 renderFavorites();
+
+// Update all favorite buttons
+function updateFavoriteButtons() {
+    const buttons = document.querySelectorAll(".favorite-btn");
+
+    buttons.forEach(btn => {
+        const id = parseInt(btn.getAttribute("data-id"));
+        const isFav = favorites.some(f => f.id === id);
+
+        btn.textContent = isFav ? "💔 Unfavorite" : "❤️ Favorite";
+    });
+}
 
 // Main recommendation button
 document.getElementById("recommend-btn").onclick = async () => {
@@ -118,11 +137,13 @@ document.getElementById("recommend-btn").onclick = async () => {
             <div class="card">
                 <img src="${m.poster}">
                 <strong>${m.title}</strong>
+                <button class="small-btn favorite-btn" data-id="${m.id}" onclick='toggleFavorite(${JSON.stringify(m)})'>❤️ Favorite</button>
                 <button class="small-btn" onclick="moreLikeThis(${m.id})">More Like This</button>
-                <button class="small-btn" onclick='saveFavorite(${JSON.stringify(m)})'>❤️ Favorite</button>
             </div>
         `;
     });
+
+    updateFavoriteButtons();
 };
 
 // More Like This button
@@ -138,11 +159,13 @@ async function moreLikeThis(id) {
             <div class="card">
                 <img src="${m.poster}">
                 <strong>${m.title}</strong>
+                <button class="small-btn favorite-btn" data-id="${m.id}" onclick='toggleFavorite(${JSON.stringify(m)})'>❤️ Favorite</button>
                 <button class="small-btn" onclick="moreLikeThis(${m.id})">More Like This</button>
-                <button class="small-btn" onclick='saveFavorite(${JSON.stringify(m)})'>❤️ Favorite</button>
             </div>
         `;
     });
+
+    updateFavoriteButtons();
 }
 
 // ⭐ LIVE SEARCH ⭐
@@ -183,10 +206,12 @@ function addSearchMovie(id, title, poster) {
         <div class="card">
             <img src="${poster}">
             <strong>${title}</strong>
+            <button class="small-btn favorite-btn" data-id="${id}" onclick='toggleFavorite(${JSON.stringify({id, title, poster})})'>❤️ Favorite</button>
             <button class="small-btn" onclick="moreLikeThis(${id})">More Like This</button>
-            <button class="small-btn" onclick='saveFavorite(${JSON.stringify({id, title, poster})})'>❤️ Favorite</button>
         </div>
     `;
+
+    updateFavoriteButtons();
 }
 
 document.getElementById("search-input").addEventListener("input", (e) => {
