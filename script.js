@@ -216,6 +216,7 @@ function addSearchMovie(id, title, poster) {
     updateFavoriteButtons();
 }
 
+
 document.getElementById("search-input").addEventListener("input", (e) => {
     renderSearchResults(e.target.value);
 });
