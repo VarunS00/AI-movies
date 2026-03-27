@@ -1,0 +1,63 @@
+body {
+    font-family: Arial;
+    padding: 20px;
+    background: #111;
+    color: white;
+}
+
+h1, h2 {
+    margin-bottom: 10px;
+}
+
+.grid, .search-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.card, .search-card {
+    background: #222;
+    padding: 10px;
+    border-radius: 8px;
+    text-align: center;
+    transition: transform .2s;
+}
+
+.card:hover, .search-card:hover {
+    transform: scale(1.05);
+}
+
+.card img, .search-card img {
+    width: 100%;
+    border-radius: 6px;
+    margin-bottom: 8px;
+}
+
+button {
+    padding: 10px 20px;
+    background: #e50914;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #b20710;
+}
+
+.small-btn {
+    margin-top: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+}
+
+#search-input {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 12px;
+    border-radius: 6px;
+    border: none;
+    font-size: 16px;
+}
