@@ -16,7 +16,6 @@ const starterTitles = [
     "Coco"
 ];
 
-let starterMovies = [];
 let favorites = JSON.parse(localStorage.getItem("favorites") || "[]");
 
 // Fetch movie data from TMDB
@@ -40,7 +39,6 @@ async function loadStarter() {
 
     for (let title of starterTitles) {
         const m = await fetchMovie(title);
-        starterMovies.push(m);
 
         list.innerHTML += `
             <label class="card">
@@ -54,27 +52,27 @@ async function loadStarter() {
 
 loadStarter();
 
-// Fetch recommendations from TMDB
+// Fetch recommendations
 async function fetchRecs(id) {
     const url = `https://api.themoviedb.org/3/movie/${id}/recommendations?api_key=${API_KEY}`;
     const res = await fetch(url);
     const data = await res.json();
 
-    return data.results.slice(0, 10).map(m => ({
+    return data.results.slice(0, 12).map(m => ({
         id: m.id,
         title: m.title,
         poster: m.poster_path ? IMG + m.poster_path : "https://via.placeholder.com/300x450?text=No+Image"
     }));
 }
 
-// ⭐ FAVORITE / UNFAVORITE TOGGLE ⭐
-function toggleFavorite(movie) {
-    const exists = favorites.find(f => f.id === movie.id);
+// ⭐ FAVORITE / UNFAVORITE ⭐
+function toggleFavorite(id, title, poster) {
+    const exists = favorites.find(f => f.id === id);
 
     if (exists) {
-        favorites = favorites.filter(f => f.id !== movie.id);
+        favorites = favorites.filter(f => f.id !== id);
     } else {
-        favorites.push(movie);
+        favorites.push({ id, title, poster });
     }
 
     localStorage.setItem("favorites", JSON.stringify(favorites));
@@ -92,7 +90,7 @@ function renderFavorites() {
             <div class="card">
                 <img src="${m.poster}">
                 <strong>${m.title}</strong>
-                <button class="small-btn" onclick='toggleFavorite(${JSON.stringify(m)})'>💔 Unfavorite</button>
+                <button class="small-btn" onclick="toggleFavorite(${m.id}, '${m.title.replace(/'/g, "\\'")}', '${m.poster}')">💔 Unfavorite</button>
             </div>
         `;
     });
@@ -112,6 +110,30 @@ function updateFavoriteButtons() {
     });
 }
 
+// Render recommendation cards
+function renderCards(container, movies) {
+    container.innerHTML = "";
+
+    movies.forEach(m => {
+        container.innerHTML += `
+            <div class="card">
+                <img src="${m.poster}">
+                <strong>${m.title}</strong>
+
+                <button class="small-btn favorite-btn"
+                    data-id="${m.id}"
+                    onclick="toggleFavorite(${m.id}, '${m.title.replace(/'/g, "\\'")}', '${m.poster}')">
+                    ❤️ Favorite
+                </button>
+
+                <button class="small-btn" onclick="moreLikeThis(${m.id})">More Like This</button>
+            </div>
+        `;
+    });
+
+    updateFavoriteButtons();
+}
+
 // Main recommendation button
 document.getElementById("recommend-btn").onclick = async () => {
     const checked = [...document.querySelectorAll("input[type=checkbox]:checked")];
@@ -122,7 +144,6 @@ document.getElementById("recommend-btn").onclick = async () => {
 
     let recMap = new Map();
 
-    // Add favorites to influence recommendations
     const allIds = [...likedIds, ...favorites.map(f => f.id)];
 
     for (let id of allIds) {
@@ -130,42 +151,16 @@ document.getElementById("recommend-btn").onclick = async () => {
         recs.forEach(r => recMap.set(r.id, r));
     }
 
-    results.innerHTML = "";
-
-    [...recMap.values()].slice(0, 20).forEach(m => {
-        results.innerHTML += `
-            <div class="card">
-                <img src="${m.poster}">
-                <strong>${m.title}</strong>
-                <button class="small-btn favorite-btn" data-id="${m.id}" onclick='toggleFavorite(${JSON.stringify(m)})'>❤️ Favorite</button>
-                <button class="small-btn" onclick="moreLikeThis(${m.id})">More Like This</button>
-            </div>
-        `;
-    });
-
-    updateFavoriteButtons();
+    renderCards(results, [...recMap.values()]);
 };
 
-// More Like This button
+// More Like This
 async function moreLikeThis(id) {
     const results = document.getElementById("results");
     results.innerHTML = "<p>Loading...</p>";
 
     const recs = await fetchRecs(id);
-
-    results.innerHTML = "";
-    recs.forEach(m => {
-        results.innerHTML += `
-            <div class="card">
-                <img src="${m.poster}">
-                <strong>${m.title}</strong>
-                <button class="small-btn favorite-btn" data-id="${m.id}" onclick='toggleFavorite(${JSON.stringify(m)})'>❤️ Favorite</button>
-                <button class="small-btn" onclick="moreLikeThis(${m.id})">More Like This</button>
-            </div>
-        `;
-    });
-
-    updateFavoriteButtons();
+    renderCards(results, recs);
 }
 
 // ⭐ LIVE SEARCH ⭐
@@ -191,7 +186,8 @@ async function renderSearchResults(query) {
 
     results.forEach(m => {
         container.innerHTML += `
-            <div class="search-card" onclick="addSearchMovie(${m.id}, '${m.title.replace(/'/g, "\\'")}', '${m.poster}')">
+            <div class="search-card"
+                onclick="addSearchMovie(${m.id}, '${m.title.replace(/'/g, "\\'")}', '${m.poster}')">
                 <img src="${m.poster}">
                 <strong>${m.title}</strong>
             </div>
@@ -206,7 +202,13 @@ function addSearchMovie(id, title, poster) {
         <div class="card">
             <img src="${poster}">
             <strong>${title}</strong>
-            <button class="small-btn favorite-btn" data-id="${id}" onclick='toggleFavorite(${JSON.stringify({id, title, poster})})'>❤️ Favorite</button>
+
+            <button class="small-btn favorite-btn"
+                data-id="${id}"
+                onclick="toggleFavorite(${id}, '${title.replace(/'/g, "\\'")}', '${poster}')">
+                ❤️ Favorite
+            </button>
+
             <button class="small-btn" onclick="moreLikeThis(${id})">More Like This</button>
         </div>
     `;
